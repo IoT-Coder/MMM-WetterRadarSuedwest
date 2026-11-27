@@ -1,4 +1,3 @@
-```markdown
 # MMM-WetterRadarSuedwest
 
 [Deutsch](#deutsch) | [English](#english)
@@ -237,7 +236,3 @@ Add the following entry to the `modules` array in your `config/config.js`:
 * **Map tiles:** © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors
 * **Weather, alert, storm cell & lightning data:** [LibreWXR API](https://api.librewxr.net)
 * All layers can also be toggled at runtime via the checkboxes in the module legend.
-
-```
-
-```
