@@ -1,0 +1,192 @@
+.mwr-root {
+  background: #0b0f14;
+  color: #e5e7eb;
+  border: 1px solid #1f2937;
+  border-radius: 10px;
+  overflow: hidden;
+  font-family: system-ui, -apple-system, sans-serif;
+}
+
+.mwr-header {
+  padding: 8px 14px;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  background: #10161d;
+  border-bottom: 1px solid #1f2937;
+  flex-wrap: wrap;
+}
+
+.mwr-title {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.mwr-meta,
+.mwr-status {
+  font-size: 11px;
+  color: #9ca3af;
+}
+
+.mwr-status {
+  margin-left: auto;
+}
+
+.mwr-legend {
+  display: flex;
+  gap: 12px;
+  font-size: 11px;
+  color: #9ca3af;
+  padding: 5px 14px;
+  background: #0d1218;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.mwr-legend span b {
+  color: #e5e7eb;
+  font-weight: 600;
+}
+
+.mwr-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  color: #e5e7eb;
+}
+
+.mwr-toggle input {
+  accent-color: #f59e0b;
+}
+
+.mwr-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 2px;
+}
+
+.mwr-map {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  background: #0b0f14;
+  cursor: grab;
+  touch-action: none;
+}
+
+.mwr-map.dragging {
+  cursor: grabbing;
+}
+
+.mwr-layer {
+  position: absolute;
+  inset: 0;
+}
+
+.mwr-layer img {
+  position: absolute;
+  width: 256px;
+  height: 256px;
+  user-select: none;
+  pointer-events: none;
+}
+
+.mwr-radar {
+  opacity: 0.75;
+}
+
+.mwr-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.mwr-pin-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.mwr-pin {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: auto;
+  cursor: pointer;
+  filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.8));
+}
+
+.mwr-pin-label {
+  background: rgba(16, 22, 29, 0.95);
+  color: #f9fafb;
+  border: 1px solid #38bdf8;
+  border-radius: 6px;
+  padding: 2px 7px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  margin-bottom: 4px;
+}
+
+.mwr-pin-head {
+  width: 18px;
+  height: 18px;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  background: #38bdf8;
+  border: 2px solid #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mwr-pin-head::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #0b0f14;
+}
+
+.mwr-controls {
+  background: #10161d;
+  border-top: 1px solid #1f2937;
+  padding: 8px 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.mwr-controls button,
+.mwr-controls select {
+  background: #1f2937;
+  color: #e5e7eb;
+  border: 1px solid #374151;
+  border-radius: 6px;
+  padding: 5px 10px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.mwr-controls button:hover {
+  background: #374151;
+}
+
+.mwr-timeline {
+  flex: 1;
+  min-width: 160px;
+}
+
+.mwr-timestamp {
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+  min-width: 165px;
+  text-align: center;
+}
