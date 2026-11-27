@@ -18,14 +18,14 @@ Module.register("MMM-WetterRadarSuedwest", {
 		autoPlay: true,
 		preloadTiles: false,
 		showRadar: true,
-		showAlerts: false,
+		showAlerts: true,
 		showCells: true,
 		showLightning: true,
 		showPin: true,
 		pin: {
 			lat: 48.52064,
 			lon: 8.83704,
-			label: "Bondorf",
+			label: "📍 71149 Bondorf",
 			title: "71149 Bondorf (48.5206° N, 8.8370° E)"
 		}
 	},
@@ -42,7 +42,9 @@ Module.register("MMM-WetterRadarSuedwest", {
 		};
 		this.colorScheme = String(this.config.colorScheme);
 		this.playing = Boolean(this.config.autoPlay);
-		this.show = {
+
+		// WICHTIG: Nicht "this.show" nennen, da Module.prototype.show() eine MagicMirror-Funktion ist!
+		this.layers = {
 			radar: Boolean(this.config.showRadar),
 				alerts: Boolean(this.config.showAlerts),
 				cells: Boolean(this.config.showCells),
@@ -59,12 +61,10 @@ Module.register("MMM-WetterRadarSuedwest", {
 		this.drag = null;
 		this.animTimer = null;
 		this.refreshTimer = null;
-		this.visibilityTimer = null;
 		this.panTimer = null;
 		this.zoomTimer = null;
 		this.resizeObserver = null;
 		this.initialized = false;
-		this.hasLoadedOnce = false;
 	},
 
 	getDom() {
@@ -115,15 +115,10 @@ Module.register("MMM-WetterRadarSuedwest", {
 
 		this.bindEvents();
 		this.setupResizeObserver();
-		this.scheduleActivation(true);
+
+		setTimeout(() => this.initMap(), 150);
 
 		return wrapper;
-	},
-
-	scheduleActivation(forceFetch = false) {
-		[100, 400, 900].forEach((delay) => {
-			setTimeout(() => this.tryActivate(forceFetch), delay);
-		});
 	},
 
 	notificationReceived(notification) {
@@ -133,63 +128,25 @@ Module.register("MMM-WetterRadarSuedwest", {
 			notification === "CAROUSEL_CHANGED" ||
 			notification === "RESUME"
 		) {
-			this.scheduleActivation(false);
+			setTimeout(() => {
+				if (!this.domRefs) return;
+				this.render();
+				this.drawOverlay();
+				if (!this.frames.length && this.layers.radar) {
+					this.loadFrames();
+				}
+				if (!this.alerts.length && !this.stormCells.length && !this.lightning.length) {
+					this.loadOverlays();
+				}
+			}, 150);
 		}
 	},
 
-	hide() {
-		this.stopTimers();
-	},
-
-	show() {
-		this.startTimers();
-		this.scheduleActivation(true);
-	},
-
-	suspend() {
-		this.stopTimers();
-	},
-
-	resume() {
-		this.startTimers();
-		this.scheduleActivation(true);
-	},
-
-	isElementVisible() {
-		const { wrapper, mapEl } = this.domRefs || {};
-		if (!wrapper || !mapEl || !wrapper.isConnected) return false;
-		if (this.hidden) return false;
-
-		let el = wrapper;
-		while (el && el !== document.body) {
-			const st = window.getComputedStyle(el);
-			if (st.display === "none" || st.visibility === "hidden" || parseFloat(st.opacity) === 0) {
-				return false;
-			}
-			el = el.parentElement;
-		}
-
-		const rect = mapEl.getBoundingClientRect();
-		return rect.width > 10 && rect.height > 10;
-	},
-
-	tryActivate(forceFetch = false) {
+	initMap() {
 		if (!this.domRefs) return;
-		if (!this.isElementVisible()) return;
-
-		// Cache leeren, damit Bilder beim Carousel-Wechsel sauber neu gerendert werden
-		this.tileCache.clear();
-		this.domRefs.baseLayer.innerHTML = "";
-		this.domRefs.radarLayer.innerHTML = "";
-
 		this.render();
 		this.drawOverlay();
-
-		if (!this.hasLoadedOnce || forceFetch) {
-			this.hasLoadedOnce = true;
-			this.updateData();
-		}
-
+		this.updateData();
 		if (!this.initialized) {
 			this.initialized = true;
 			this.startTimers();
@@ -205,46 +162,48 @@ Module.register("MMM-WetterRadarSuedwest", {
 		if (this.resizeObserver) this.resizeObserver.disconnect();
 		if (typeof ResizeObserver !== "undefined" && this.domRefs?.mapEl) {
 			this.resizeObserver = new ResizeObserver(() => {
-				if (this.isElementVisible()) {
+				if (this.domRefs?.mapEl.clientWidth > 0) {
 					this.render();
 					this.drawOverlay();
-					if (!this.hasLoadedOnce) {
-						this.hasLoadedOnce = true;
-						this.updateData();
-					}
 				}
 			});
 			this.resizeObserver.observe(this.domRefs.mapEl);
 		}
 	},
 
+	suspend() {
+		this.stopTimers();
+	},
+
+	resume() {
+		this.startTimers();
+		setTimeout(() => {
+			if (!this.domRefs) return;
+			this.render();
+			this.drawOverlay();
+			this.updateData();
+		}, 150);
+	},
+
 	startTimers() {
 		this.stopTimers();
 		this.animTimer = setInterval(() => {
-			if (!this.playing || !this.frames.length || !this.show.radar || !this.isElementVisible()) return;
+			if (!this.playing || !this.frames.length || !this.layers.radar || this.hidden) return;
 			this.showFrame((this.currentIdx + 1) % this.frames.length);
 		}, this.config.frameInterval);
 
 		this.refreshTimer = setInterval(() => {
-			if (this.isElementVisible()) {
+			if (!this.hidden) {
 				this.updateData();
 			}
 		}, this.config.refreshInterval);
-
-		this.visibilityTimer = setInterval(() => {
-			if (this.isElementVisible() && this.domRefs.baseLayer.childElementCount === 0) {
-				this.tryActivate(true);
-			}
-		}, 1000);
 	},
 
 	stopTimers() {
 		clearInterval(this.animTimer);
 		clearInterval(this.refreshTimer);
-		clearInterval(this.visibilityTimer);
 		this.animTimer = null;
 		this.refreshTimer = null;
-		this.visibilityTimer = null;
 	},
 
 	lon2x(lon, z) {
@@ -267,9 +226,8 @@ Module.register("MMM-WetterRadarSuedwest", {
 
 	getMapSize() {
 		const { mapEl } = this.domRefs;
-		const rect = mapEl.getBoundingClientRect();
-		const w = Math.round(rect.width) || mapEl.clientWidth || parseInt(this.config.width, 10) || 800;
-		const h = Math.round(rect.height) || mapEl.clientHeight || parseInt(this.config.height, 10) || 360;
+		const w = mapEl.clientWidth || parseInt(this.config.width, 10) || 850;
+		const h = mapEl.clientHeight || parseInt(this.config.height, 10) || 360;
 		return { w, h };
 	},
 
@@ -355,7 +313,7 @@ Module.register("MMM-WetterRadarSuedwest", {
 
 	renderPin() {
 		const { pinEl } = this.domRefs;
-		if (!this.show.pin) {
+		if (!this.layers.pin) {
 			pinEl.style.display = "none";
 			return;
 		}
@@ -409,7 +367,7 @@ Module.register("MMM-WetterRadarSuedwest", {
 
 		drawInto(baseLayer, (z, x, y) => `https://tile.openstreetmap.org/${z}/${x}/${y}.png`, "base");
 
-		if (this.show.radar && this.frames.length) {
+		if (this.layers.radar && this.frames.length) {
 			radarLayer.style.display = "block";
 			const frame = this.frames[this.currentIdx];
 			drawInto(
@@ -438,7 +396,7 @@ Module.register("MMM-WetterRadarSuedwest", {
 
 	async loadOverlays() {
 		if (!this.domRefs) return;
-		if (!this.show.alerts && !this.show.cells && !this.show.lightning) {
+		if (!this.layers.alerts && !this.layers.cells && !this.layers.lightning) {
 			this.alerts = [];
 			this.stormCells = [];
 			this.lightning = [];
@@ -451,15 +409,15 @@ Module.register("MMM-WetterRadarSuedwest", {
 		const fetchOpts = { cache: "no-store" };
 
 		const [aRes, cRes, lRes] = await Promise.allSettled([
-			this.show.alerts
+			this.layers.alerts
 			? fetch(`${api}/v2/alerts?bbox=${bbox}&simplify=2000`, fetchOpts).then((r) => (r.ok ? r.json() : null))
 			: Promise.resolve(null),
-															this.show.cells
+															this.layers.cells
 															? fetch(`${api}/v2/storm-cells?lat=${this.view.lat}&lon=${this.view.lon}&radius_km=600&format=geojson`, fetchOpts).then(
 																(r) => (r.ok ? r.json() : null)
 															)
 															: Promise.resolve(null),
-															this.show.lightning
+															this.layers.lightning
 															? fetch(`${api}/v2/lightning?bbox=${bbox}&minutes=120&limit=3000`, fetchOpts).then((r) => (r.ok ? r.json() : null))
 															: Promise.resolve(null)
 		]);
@@ -496,7 +454,7 @@ Module.register("MMM-WetterRadarSuedwest", {
 				other: { stroke: "#a3a3a3", fill: "rgba(163, 163, 163, 0.05)" }
 		};
 
-		if (this.show.alerts) {
+		if (this.layers.alerts) {
 			for (const f of this.alerts) {
 				if (!f.geometry) continue;
 				const sev = (f.properties?.severity || "other").toLowerCase();
@@ -549,7 +507,7 @@ Module.register("MMM-WetterRadarSuedwest", {
 			}
 		}
 
-		if (this.show.cells) {
+		if (this.layers.cells) {
 			for (const f of this.stormCells) {
 				const [lon, lat] = f.geometry?.coordinates || [];
 				if (lon == null) continue;
@@ -578,7 +536,7 @@ Module.register("MMM-WetterRadarSuedwest", {
 			}
 		}
 
-		if (this.show.lightning) {
+		if (this.layers.lightning) {
 			for (const f of this.lightning) {
 				const [lon, lat] = f.geometry?.coordinates || [];
 				if (lon == null) continue;
@@ -596,7 +554,7 @@ Module.register("MMM-WetterRadarSuedwest", {
 	},
 
 	async loadFrames() {
-		if (!this.domRefs || !this.show.radar) return;
+		if (!this.domRefs || !this.layers.radar) return;
 		try {
 			const res = await fetch(`${this.config.apiUrl}/public/weather-maps.json?_=${Date.now()}`, {
 				cache: "no-store"
