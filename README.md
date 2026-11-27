@@ -25,23 +25,24 @@ Ein interaktives Wetterradar-Modul für [MagicMirror²](https://magicmirror.buil
    ```bash
    cd ~/MagicMirror/modules
 
-```
+   ```
 
 2. Klone das Repository (oder lege den Ordner `MMM-WetterRadarSuedwest` manuell an und kopiere die Dateien hinein):
-```bash
-git clone [https://github.com/](https://github.com/)<DEIN-GITHUB-USER>/MMM-WetterRadarSuedwest.git
 
-```
+   ```bash
+   git clone https://github.com/IoT-Coder/MMM-WetterRadarSuedwest.git
+
+   ```
 
 
 3. Prüfe, ob folgende Dateien im Modulordner vorhanden sind:
-```text
-~/MagicMirror/modules/MMM-WetterRadarSuedwest/
-├── MMM-WetterRadarSuedwest.js
-├── MMM-WetterRadarSuedwest.css
-└── README.md
+   ```text
+   ~/MagicMirror/modules/MMM-WetterRadarSuedwest/
+   ├── MMM-WetterRadarSuedwest.js
+   ├── MMM-WetterRadarSuedwest.css
+   └── README.md
 
-```
+   ```
 
 
 *(Es werden keine zusätzlichen `npm`-Pakete benötigt.)*
@@ -147,7 +148,7 @@ cd ~/MagicMirror/modules
 
 2. Clone the repository (or create the `MMM-WetterRadarSuedwest` folder manually and copy the files into it):
 ```bash
-git clone [https://github.com/](https://github.com/)<YOUR-GITHUB-USER>/MMM-WetterRadarSuedwest.git
+git clone https://github.com/IoT-Coder/MMM-WetterRadarSuedwest.git
 
 ```
 
