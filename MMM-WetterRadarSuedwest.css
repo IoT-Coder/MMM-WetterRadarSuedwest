@@ -7,67 +7,6 @@
   font-family: system-ui, -apple-system, sans-serif;
 }
 
-.mwr-header {
-  padding: 8px 14px;
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  background: #10161d;
-  border-bottom: 1px solid #1f2937;
-  flex-wrap: wrap;
-}
-
-.mwr-title {
-  font-size: 16px;
-  font-weight: 600;
-}
-
-.mwr-meta,
-.mwr-status {
-  font-size: 11px;
-  color: #9ca3af;
-}
-
-.mwr-status {
-  margin-left: auto;
-}
-
-.mwr-legend {
-  display: flex;
-  gap: 12px;
-  font-size: 11px;
-  color: #9ca3af;
-  padding: 5px 14px;
-  background: #0d1218;
-  flex-wrap: wrap;
-  align-items: center;
-}
-
-.mwr-legend span b {
-  color: #e5e7eb;
-  font-weight: 600;
-}
-
-.mwr-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  cursor: pointer;
-  color: #e5e7eb;
-}
-
-.mwr-toggle input {
-  accent-color: #f59e0b;
-}
-
-.mwr-dot {
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  margin-right: 2px;
-}
-
 .mwr-map {
   position: relative;
   width: 100%;
@@ -152,41 +91,4 @@
   height: 6px;
   border-radius: 50%;
   background: #0b0f14;
-}
-
-.mwr-controls {
-  background: #10161d;
-  border-top: 1px solid #1f2937;
-  padding: 8px 14px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.mwr-controls button,
-.mwr-controls select {
-  background: #1f2937;
-  color: #e5e7eb;
-  border: 1px solid #374151;
-  border-radius: 6px;
-  padding: 5px 10px;
-  font-size: 13px;
-  cursor: pointer;
-}
-
-.mwr-controls button:hover {
-  background: #374151;
-}
-
-.mwr-timeline {
-  flex: 1;
-  min-width: 160px;
-}
-
-.mwr-timestamp {
-  font-variant-numeric: tabular-nums;
-  font-size: 13px;
-  min-width: 165px;
-  text-align: center;
 }
