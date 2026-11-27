@@ -9,7 +9,7 @@
     zoom: 8,
     autoPlay: true,
     showRadar: true,
-    showAlerts: true,
+    showAlerts: false,
     showCells: true,
     showLightning: true,
     showPin: true,
