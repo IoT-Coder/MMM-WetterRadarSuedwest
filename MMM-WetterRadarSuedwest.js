@@ -5,16 +5,16 @@ Module.register("MMM-WetterRadarSuedwest", {
 		apiUrl: "https://api.librewxr.net",
 		tileSize: 256,
 		windowHours: 2,
-		refreshInterval: 5 * 60 * 1000, // 5 Minuten
-		frameInterval: 700,             // ms pro Radar-Frame
+		refreshInterval: 5 * 60 * 1000,
+		frameInterval: 700,
 		lat: 48.45,
 		lon: 10.25,
 		zoom: 8,
 		minZoom: 5,
 		maxZoom: 14,
 		colorScheme: "4",
-		width: "900px",
-		height: "520px",
+		width: "100%",
+		height: "360px",
 		autoPlay: true,
 		preloadTiles: false,
 		showRadar: true,
@@ -25,7 +25,7 @@ Module.register("MMM-WetterRadarSuedwest", {
 		pin: {
 			lat: 48.52064,
 			lon: 8.83704,
-			label: "📍 71149 Bondorf",
+			label: "Bondorf",
 			title: "71149 Bondorf (48.5206° N, 8.8370° E)"
 		}
 	},
@@ -59,10 +59,12 @@ Module.register("MMM-WetterRadarSuedwest", {
 		this.drag = null;
 		this.animTimer = null;
 		this.refreshTimer = null;
+		this.visibilityTimer = null;
 		this.panTimer = null;
 		this.zoomTimer = null;
 		this.resizeObserver = null;
 		this.initialized = false;
+		this.hasLoadedOnce = false;
 	},
 
 	getDom() {
@@ -113,24 +115,81 @@ Module.register("MMM-WetterRadarSuedwest", {
 
 		this.bindEvents();
 		this.setupResizeObserver();
-
-		// Zuverlässiger Start nach dem Einfügen ins DOM
-		setTimeout(() => this.initMap(), 100);
+		this.scheduleActivation(true);
 
 		return wrapper;
 	},
 
+	scheduleActivation(forceFetch = false) {
+		[100, 400, 900].forEach((delay) => {
+			setTimeout(() => this.tryActivate(forceFetch), delay);
+		});
+	},
+
 	notificationReceived(notification) {
-		if (notification === "DOM_OBJECTS_CREATED" || notification === "MODULE_DOM_CREATED") {
-			this.initMap();
+		if (
+			notification === "DOM_OBJECTS_CREATED" ||
+			notification === "MODULE_DOM_CREATED" ||
+			notification === "CAROUSEL_CHANGED" ||
+			notification === "RESUME"
+		) {
+			this.scheduleActivation(false);
 		}
 	},
 
-	initMap() {
+	hide() {
+		this.stopTimers();
+	},
+
+	show() {
+		this.startTimers();
+		this.scheduleActivation(true);
+	},
+
+	suspend() {
+		this.stopTimers();
+	},
+
+	resume() {
+		this.startTimers();
+		this.scheduleActivation(true);
+	},
+
+	isElementVisible() {
+		const { wrapper, mapEl } = this.domRefs || {};
+		if (!wrapper || !mapEl || !wrapper.isConnected) return false;
+		if (this.hidden) return false;
+
+		let el = wrapper;
+		while (el && el !== document.body) {
+			const st = window.getComputedStyle(el);
+			if (st.display === "none" || st.visibility === "hidden" || parseFloat(st.opacity) === 0) {
+				return false;
+			}
+			el = el.parentElement;
+		}
+
+		const rect = mapEl.getBoundingClientRect();
+		return rect.width > 10 && rect.height > 10;
+	},
+
+	tryActivate(forceFetch = false) {
 		if (!this.domRefs) return;
+		if (!this.isElementVisible()) return;
+
+		// Cache leeren, damit Bilder beim Carousel-Wechsel sauber neu gerendert werden
+		this.tileCache.clear();
+		this.domRefs.baseLayer.innerHTML = "";
+		this.domRefs.radarLayer.innerHTML = "";
+
 		this.render();
 		this.drawOverlay();
-		this.updateData();
+
+		if (!this.hasLoadedOnce || forceFetch) {
+			this.hasLoadedOnce = true;
+			this.updateData();
+		}
+
 		if (!this.initialized) {
 			this.initialized = true;
 			this.startTimers();
@@ -146,44 +205,48 @@ Module.register("MMM-WetterRadarSuedwest", {
 		if (this.resizeObserver) this.resizeObserver.disconnect();
 		if (typeof ResizeObserver !== "undefined" && this.domRefs?.mapEl) {
 			this.resizeObserver = new ResizeObserver(() => {
-				this.render();
-				this.drawOverlay();
+				if (this.isElementVisible()) {
+					this.render();
+					this.drawOverlay();
+					if (!this.hasLoadedOnce) {
+						this.hasLoadedOnce = true;
+						this.updateData();
+					}
+				}
 			});
 			this.resizeObserver.observe(this.domRefs.mapEl);
 		}
 	},
 
-	suspend() {
-		this.stopTimers();
-	},
-
-	resume() {
-		this.render();
-		this.drawOverlay();
-		this.updateData();
-		this.startTimers();
-	},
-
 	startTimers() {
 		this.stopTimers();
 		this.animTimer = setInterval(() => {
-			if (!this.playing || !this.frames.length || !this.show.radar) return;
+			if (!this.playing || !this.frames.length || !this.show.radar || !this.isElementVisible()) return;
 			this.showFrame((this.currentIdx + 1) % this.frames.length);
 		}, this.config.frameInterval);
 
 		this.refreshTimer = setInterval(() => {
-			this.updateData();
+			if (this.isElementVisible()) {
+				this.updateData();
+			}
 		}, this.config.refreshInterval);
+
+		this.visibilityTimer = setInterval(() => {
+			if (this.isElementVisible() && this.domRefs.baseLayer.childElementCount === 0) {
+				this.tryActivate(true);
+			}
+		}, 1000);
 	},
 
 	stopTimers() {
 		clearInterval(this.animTimer);
 		clearInterval(this.refreshTimer);
+		clearInterval(this.visibilityTimer);
 		this.animTimer = null;
 		this.refreshTimer = null;
+		this.visibilityTimer = null;
 	},
 
-	// ---------- Web-Mercator Helfer ----------
 	lon2x(lon, z) {
 		return ((lon + 180) / 360) * Math.pow(2, z) * this.config.tileSize;
 	},
@@ -204,8 +267,9 @@ Module.register("MMM-WetterRadarSuedwest", {
 
 	getMapSize() {
 		const { mapEl } = this.domRefs;
-		const w = mapEl.clientWidth || parseInt(this.config.width, 10) || 900;
-		const h = mapEl.clientHeight || parseInt(this.config.height, 10) || 520;
+		const rect = mapEl.getBoundingClientRect();
+		const w = Math.round(rect.width) || mapEl.clientWidth || parseInt(this.config.width, 10) || 800;
+		const h = Math.round(rect.height) || mapEl.clientHeight || parseInt(this.config.height, 10) || 360;
 		return { w, h };
 	},
 
@@ -310,6 +374,8 @@ Module.register("MMM-WetterRadarSuedwest", {
 		const { baseLayer, radarLayer } = this.domRefs;
 		const tileSize = this.config.tileSize;
 		const { w, h } = this.getMapSize();
+		if (!w || !h) return;
+
 		const cx = this.lon2x(this.view.lon, this.view.zoom);
 		const cy = this.lat2y(this.view.lat, this.view.zoom);
 		const left = cx - w / 2;
@@ -545,9 +611,7 @@ Module.register("MMM-WetterRadarSuedwest", {
 			else this.currentIdx = Math.min(this.currentIdx, this.frames.length - 1);
 			if (this.config.preloadTiles) this.preloadAll();
 			this.render();
-		} catch (_) {
-			// Bei Netzwerkfehler alten Stand beibehalten und beim nächsten Intervall erneut versuchen
-		}
+		} catch (_) {}
 	},
 
 	preloadAll() {
