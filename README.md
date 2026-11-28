@@ -1,5 +1,7 @@
 # MMM-WetterRadarSuedwest
 
+![MMM-WetterRadar](MMM-WetterRadar_example.png "example view")
+
 [Deutsch](#deutsch) | [English](#english)
 
 ---
