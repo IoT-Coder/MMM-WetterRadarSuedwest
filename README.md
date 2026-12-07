@@ -31,7 +31,7 @@ Ein minimalistisches, interaktives Wetterradar-Modul für [MagicMirror²](https:
 
 2. Klone das Repository (oder lege den Ordner `MMM-WetterRadarSuedwest` manuell an und kopiere die Dateien hinein):
 ```bash
-git clone [https://github.com/](https://github.com/)<DEIN-GITHUB-USER>/MMM-WetterRadarSuedwest.git
+git clone https://github.com/IoT-Coder/MMM-WetterRadarSuedwest.git
 
 ```
 
@@ -161,7 +161,7 @@ cd ~/MagicMirror/modules
 
 2. Clone the repository (or create the `MMM-WetterRadarSuedwest` folder manually and copy the files into it):
 ```bash
-git clone [https://github.com/](https://github.com/)<YOUR-GITHUB-USER>/MMM-WetterRadarSuedwest.git
+git clone https://github.com/IoT-Coder/MMM-WetterRadarSuedwest.git
 
 ```
 
