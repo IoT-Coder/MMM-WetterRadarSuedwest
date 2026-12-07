@@ -17,6 +17,7 @@ Module.register("MMM-WetterRadarSuedwest", {
 		height: "360px",
 		autoPlay: true,
 		preloadTiles: false,
+		showTimeBar: true,
 		showRadar: true,
 		showAlerts: true,
 		showCells: true,
@@ -98,10 +99,26 @@ Module.register("MMM-WetterRadarSuedwest", {
 		`;
 		pinLayer.appendChild(pinEl);
 
+		const timeBarEl = document.createElement("div");
+		timeBarEl.className = "mwr-timebar";
+		if (!this.config.showTimeBar || !this.layers.radar) {
+			timeBarEl.style.display = "none";
+		}
+		timeBarEl.innerHTML = `
+		<div class="mwr-timebar-row">
+		<span class="mwr-time-clock">–</span>
+		<span class="mwr-time-range"></span>
+		</div>
+		<div class="mwr-timebar-track">
+		<div class="mwr-timebar-fill"></div>
+		</div>
+		`;
+
 		mapEl.appendChild(baseLayer);
 		mapEl.appendChild(radarLayer);
 		mapEl.appendChild(overlayCanvas);
 		mapEl.appendChild(pinLayer);
+		mapEl.appendChild(timeBarEl);
 		wrapper.appendChild(mapEl);
 
 		this.domRefs = {
@@ -110,7 +127,11 @@ Module.register("MMM-WetterRadarSuedwest", {
 			baseLayer,
 			radarLayer,
 			overlayCanvas,
-			pinEl
+			pinEl,
+			timeBarEl,
+			timeClockEl: timeBarEl.querySelector(".mwr-time-clock"),
+				timeRangeEl: timeBarEl.querySelector(".mwr-time-range"),
+				timeFillEl: timeBarEl.querySelector(".mwr-timebar-fill")
 		};
 
 		this.bindEvents();
@@ -132,6 +153,7 @@ Module.register("MMM-WetterRadarSuedwest", {
 				if (!this.domRefs) return;
 				this.render();
 				this.drawOverlay();
+				this.updateTimeBar();
 				if (!this.frames.length && this.layers.radar) {
 					this.loadFrames();
 				}
@@ -146,6 +168,7 @@ Module.register("MMM-WetterRadarSuedwest", {
 		if (!this.domRefs) return;
 		this.render();
 		this.drawOverlay();
+		this.updateTimeBar();
 		this.updateData();
 		if (!this.initialized) {
 			this.initialized = true;
@@ -181,6 +204,7 @@ Module.register("MMM-WetterRadarSuedwest", {
 			if (!this.domRefs) return;
 			this.render();
 			this.drawOverlay();
+			this.updateTimeBar();
 			this.updateData();
 		}, 150);
 	},
@@ -204,6 +228,41 @@ Module.register("MMM-WetterRadarSuedwest", {
 		clearInterval(this.refreshTimer);
 		this.animTimer = null;
 		this.refreshTimer = null;
+	},
+
+	fmtClock(ts) {
+		return (
+			new Date(ts * 1000).toLocaleTimeString("de-DE", {
+				hour: "2-digit",
+				minute: "2-digit",
+				timeZone: "Europe/Berlin"
+			}) + " Uhr"
+		);
+	},
+
+	updateTimeBar() {
+		if (!this.domRefs) return;
+		const { timeBarEl, timeClockEl, timeRangeEl, timeFillEl } = this.domRefs;
+		if (!this.config.showTimeBar || !this.layers.radar || !this.frames.length) {
+			timeBarEl.style.display = "none";
+			return;
+		}
+
+		timeBarEl.style.display = "block";
+		const frame = this.frames[this.currentIdx] || this.frames[0];
+		const nowSec = Math.floor(Date.now() / 1000);
+		const diffMin = Math.round((frame.time - nowSec) / 60);
+		const relText = diffMin === 0 ? "aktuell" : diffMin > 0 ? `+${diffMin} min` : `${diffMin} min`;
+
+		timeClockEl.textContent = `Radar: ${this.fmtClock(frame.time)} (${relText})`;
+
+		const firstTs = this.frames[0].time;
+		const lastTs = this.frames[this.frames.length - 1].time;
+		timeRangeEl.textContent = `${this.fmtClock(firstTs)} – ${this.fmtClock(lastTs)}`;
+
+		const pct =
+		this.frames.length > 1 ? (this.currentIdx / (this.frames.length - 1)) * 100 : 100;
+		timeFillEl.style.width = `${Math.max(4, Math.min(100, pct))}%`;
 	},
 
 	lon2x(lon, z) {
@@ -569,6 +628,7 @@ Module.register("MMM-WetterRadarSuedwest", {
 			else this.currentIdx = Math.min(this.currentIdx, this.frames.length - 1);
 			if (this.config.preloadTiles) this.preloadAll();
 			this.render();
+			this.updateTimeBar();
 		} catch (_) {}
 	},
 
@@ -600,5 +660,6 @@ Module.register("MMM-WetterRadarSuedwest", {
 		if (!this.frames.length || !this.domRefs) return;
 		this.currentIdx = Math.max(0, Math.min(this.frames.length - 1, i));
 		this.render();
+		this.updateTimeBar();
 	}
 });
