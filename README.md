@@ -24,7 +24,7 @@ Ein minimalistisches, interaktives Wetterradar-Modul für [MagicMirror²](https:
 ### Installation
 
 1. Wechsle in das `modules`-Verzeichnis deiner MagicMirror²-Installation:
-   ```bash
+```bash
    cd ~/MagicMirror/modules
 
 ```
